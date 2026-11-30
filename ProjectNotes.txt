@@ -1,0 +1,667 @@
+### Baseline Model Evaluation
+
+Two baseline approaches were evaluated for next-month rainfall prediction using 12,000 validation observations across 500 sampled geographical locations during 2023–2024.
+
+- **Persistence Baseline:** Uses the previous month's rainfall as the prediction.
+- **Seasonal Naive Baseline:** Uses rainfall from the corresponding month in the previous year.
+
+The Seasonal Naive model achieved an MAE of 46.17 mm, RMSE of 80.48 mm and R² of 0.3818, outperforming the Persistence baseline (MAE: 56.37 mm, RMSE: 95.82 mm, R²: 0.1237).
+
+This indicates that recurring annual rainfall patterns provide a stronger baseline signal than relying exclusively on the previous month's rainfall. The Seasonal Naive model will serve as the benchmark for evaluating more advanced machine learning approaches.
+
+
+# DHARA AI – Task 6: Random Forest Model Training
+
+## 1. Objective
+
+The objective of this task was to develop a machine-learning model capable of predicting next month's rainfall using historical rainfall observations, temporal patterns and geographical information.
+
+A Random Forest Regressor was selected to learn potentially nonlinear relationships between these input features and future rainfall.
+
+## 2. Input Features
+
+The model uses 13 input features:
+
+- **Rainfall lag features:** 1, 2, 3, 6, 11 and 12 months.
+- **Rolling statistics:** 3-month, 6-month and 12-month historical rainfall averages.
+- **Seasonal features:** Sine and cosine transformations of the month.
+- **Geographical features:** Latitude and longitude.
+
+The target variable is `target_rainfall_mm`, representing rainfall in the following calendar month.
+
+## 3. Data Preparation
+
+The dataset was divided chronologically to prevent future observations from entering model training.
+
+| Dataset | Target period | Records |
+|---|---|---:|
+| Training | Feb 2010 – Dec 2022 | 77,500 |
+| Validation | Jan 2023 – Dec 2024 | 12,000 |
+| Testing | Jan 2025 – Dec 2025 | 6,000 |
+
+Missing input features were handled using median imputation through a Scikit-learn Pipeline. The 2025 test dataset was kept separate and was not used during training or validation.
+
+## 4. Model Configuration
+
+Algorithm: Random Forest Regressor
+
+Configuration:
+- Number of estimators: 200
+- Maximum tree depth: 18
+- Minimum samples per leaf: 2
+- Random state: 42
+- Parallel processing: Enabled
+
+The model was implemented using Scikit-learn and saved using Joblib.
+
+## 5. Validation Results
+
+The trained model was evaluated using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE) and R² score.
+
+| Metric | Persistence | Seasonal Naive | Random Forest |
+|---|---:|---:|---:|
+| MAE | 56.3722 | 39.6213 | **33.9928** |
+| RMSE | 95.8224 | 69.6992 | **57.2144** |
+| R² | 0.1237 | 0.5364 | **0.6876** |
+
+All metrics were calculated on the same validation records for a fair comparison.
+
+## 6. Observations
+
+- Random Forest achieved the lowest MAE and RMSE among the three evaluated approaches.
+- Its validation R² score of 0.6876 indicates that it captures a substantial proportion of the variation in monthly rainfall.
+- The model improved MAE by approximately 14.2% compared with the seasonal-naive baseline.
+- Historical rainfall patterns and seasonal features provide useful information for next-month rainfall estimation.
+
+## 7. Generated Outputs
+
+The following files were generated:
+
+- `random_forest_model.joblib` – Saved trained model pipeline.
+- `random_forest_metrics.json` – Validation metrics and model comparison.
+- `validation_predictions.csv` – Actual and predicted rainfall values.
+- `feature_importance.csv` – Feature importance rankings.
+
+Output directory: `data/processed/random_forest/`
+
+## 8. Conclusion
+
+The Random Forest model outperformed both baseline approaches on the validation dataset and was selected as the current best-performing candidate for DHARA AI.
+
+The final model selection will be followed by an independent evaluation using the untouched 2025 test dataset. Further analysis will include feature importance, prediction errors and drought-related rainfall indicators.
+
+**Note:** The model currently estimates monthly rainfall for sampled geographical locations. Its predictions should not be interpreted as official weather forecasts or operational early-warning alerts.
+
+# DHARA AI – Task 7: Independent Model Evaluation
+
+## 1. Objective
+
+The objective was to evaluate the trained Random Forest model using an independent dataset containing rainfall observations from January to December 2025.
+
+The 2025 dataset was kept completely separate from model training and validation to assess the model's performance on unseen observations.
+
+## 2. Evaluation Dataset
+
+- Evaluation period: January–December 2025
+- Total observations: 6,000
+- Geographical locations: 500
+- Prediction target: Next-month rainfall in millimetres
+- Model: Previously trained Random Forest Regressor
+
+The saved model was loaded directly without retraining or modifying its parameters.
+
+## 3. Final Test Results
+
+| Metric | Random Forest |
+|---|---:|
+| MAE | 32.8700 mm |
+| RMSE | 58.7650 mm |
+| R² | 0.7184 |
+
+The model achieved an MAE of 32.87 mm, indicating an average absolute prediction error of approximately 32.87 mm across the evaluated monthly observations.
+
+## 4. Baseline Comparison
+
+The Random Forest model was evaluated against two baseline approaches using the same 6,000 test observations.
+
+| Metric | Persistence | Seasonal Naive | Random Forest |
+|---|---:|---:|---:|
+| MAE | 57.1463 | 38.4044 | **32.8700** |
+| RMSE | 100.8418 | 69.6115 | **58.7650** |
+| R² | 0.1708 | 0.6049 | **0.7184** |
+
+Compared with the Seasonal Naive baseline, Random Forest reduced MAE by approximately 14.4% and RMSE by approximately 15.6%.
+
+## 5. Validation and Test Performance
+
+| Metric | Validation (2023–2024) | Test (2025) |
+|---|---:|---:|
+| MAE | 33.9928 | 32.8700 |
+| RMSE | 57.2144 | 58.7650 |
+| R² | 0.6876 | 0.7184 |
+
+The model maintained comparable performance across the validation and independent test periods, indicating promising generalisation to the held-out year.
+
+## 6. Location-wise Error Analysis
+
+Prediction errors were calculated separately for all 500 geographical locations.
+
+The analysis identified locations with relatively high MAE values, with the highest observed location-wise MAE being approximately 208.34 mm.
+
+These locations require further investigation to understand the influence of rainfall variability and extreme observations on prediction accuracy.
+
+## 7. Generated Outputs
+
+The evaluation generated:
+
+- `final_test_metrics.json` – Final evaluation metrics and baseline comparison.
+- `test_predictions.csv` – Actual rainfall, predicted rainfall and prediction errors.
+- `location_wise_metrics.csv` – Location-specific performance metrics.
+- `monthly_rainfall_comparison.csv` – Monthly average actual and predicted rainfall.
+- `monthly_actual_vs_predicted.png` – Time-series comparison.
+- `actual_vs_predicted_scatter.png` – Prediction accuracy visualisation.
+
+Output directory: `data/processed/final_evaluation/`
+
+## 8. Conclusion
+
+The Random Forest Regressor achieved the best performance among the evaluated approaches on the independent 2025 test dataset.
+
+With an MAE of 32.87 mm and an R² score of 0.7184, the model demonstrates promising capability in estimating next-month rainfall across the 500 sampled geographical locations.
+
+The model is retained as the current rainfall prediction model for DHARA AI. Further development will focus on drought indicators, geospatial analysis and integration into the climate intelligence dashboard.
+
+The predictions represent monthly rainfall estimates and should not be interpreted as official weather forecasts or operational early-warning alerts.
+## 9. Detailed Location-wise Error Investigation
+
+A detailed analysis was conducted for location `-7_145`, which recorded the highest mean absolute error among the 500 evaluated locations.
+
+The location-wise analysis revealed significant differences between actual and predicted monthly rainfall.
+
+### Key Findings
+
+- The model produced relatively close estimates during February and December 2025.
+- Significant underprediction occurred during March, June and September.
+- September recorded actual rainfall of 1,497.78 mm, compared with a predicted value of 623.37 mm.
+- The corresponding absolute prediction error was 874.42 mm.
+- The model also overpredicted rainfall during August.
+
+### Interpretation
+
+The findings suggest that the Random Forest model has difficulty capturing certain sharp rainfall fluctuations and unusually high rainfall observations at individual locations.
+
+Its strong dependence on historical seasonal rainfall patterns may limit its ability to represent substantial departures from previous-year conditions.
+
+Further investigation across other high-error locations is required before determining whether this behaviour is widespread.
+
+### Potential Future Improvements
+
+- Investigate extreme rainfall observations and their historical patterns.
+- Evaluate additional temporal and seasonal features.
+- Explore location-specific model performance.
+- Investigate alternative regression algorithms and prediction intervals.
+- Evaluate whether extreme-rainfall-specific modelling can improve predictions.
+
+These observations will guide future improvements to DHARA AI's rainfall prediction component.
+
+### Model Error and Prediction Bias Analysis
+
+The Random Forest model was evaluated on 6,000 independent observations from 2025 across 500 sampled geographical locations.
+
+The model achieved an MAE of 32.87 mm, RMSE of 58.77 mm, and R² of 0.7184.
+
+An additional prediction-bias analysis showed that the model overpredicted 3,815 observations (63.6%) and underpredicted 2,185 observations (36.4%). Despite this difference, the mean predicted rainfall (77.15 mm) remained close to the mean actual rainfall (78.55 mm), resulting in a mean error of -1.40 mm.
+
+The rainfall distribution was positively skewed, with a median of 40.65 mm and a 99th percentile of 488.63 mm. The largest prediction errors were concentrated around unusually high rainfall observations, indicating that the model has difficulty capturing certain extreme rainfall peaks.
+
+These findings highlight the limitations of using historical rainfall patterns and lag-based features alone for predicting unusual rainfall events. Further improvements could explore regional modelling, additional climate variables, and specialised approaches for extreme rainfall prediction.
+
+The results demonstrate promising predictive performance while identifying areas requiring further investigation.
+
+## Day 2 – Climate Analytics and Machine Learning
+
+Completed the core climate analytics and machine learning pipeline for DHARA AI.
+
+### Rainfall Prediction
+- Performed monthly rainfall time-series analysis across 500 sampled geographical locations.
+- Engineered historical lag features, rolling rainfall averages, and seasonal features.
+- Developed persistence and seasonal-naive baseline models.
+- Trained a Random Forest regression model for next-month rainfall estimation.
+- Evaluated the model on independent 2025 test data.
+
+**Final test performance:**
+- MAE: 32.87 mm
+- RMSE: 58.77 mm
+- R²: 0.7184
+
+### Model Analysis
+- Compared Random Forest performance against baseline models.
+- Analysed feature importance.
+- Investigated location-wise prediction errors and overall prediction bias.
+- Identified limitations in predicting unusually high rainfall observations.
+
+### Drought Screening
+- Implemented rolling three-month rainfall accumulation.
+- Calculated location-specific standardised rainfall anomalies using calendar-month historical reference patterns.
+- Classified rainfall conditions into near normal/wetter, moderately dry, severely dry, and extremely dry categories.
+- Generated location-wise drought-screening outputs and visualisations.
+
+**Day 2 outcome
+
+
+
+Absolutely! Let's create a complete DHARA AI Technology Stack & Model Architecture Reference that covers three things:
+1. Technologies and models already implemented.
+2. What each technology does and where it fits into the architecture.
+3. Technologies and models planned for the remaining development.
+This will also help you explain DHARA AI confidently during internship interviews, project demonstrations, and your final project presentation.
+DHARA AI – Complete Technology Stack
+DHARA AI
+Intelligent Climate Analytics and Environmental Risk Intelligence Platform
+
+Understanding Earth. Predicting Tomorrow.
+
+
+
+
+
+
+
+
+linkedin.com
+
+
+Data Science
+Machine Learning
+Geospatial Analytics
+RAG / LLM
+Full Stack
+
+
+1. Overall architecture
+DHARA AI is being developed as a full-stack climate intelligence platform with five major layers.
+Frontend – User Interface
+
+React · Tailwind CSS · Leaflet · Recharts
+
+
+Backend – API Layer
+
+Python · FastAPI · REST APIs
+
+
+Climate Analytics
+
+Pandas · NumPy · CHIRPS · Earth Engine
+
+
+ML Models
+
+Scikit-learn · Random Forest · Statistical indicators
+
+
+RAG Intelligence
+
+LangChain · Embeddings · Qdrant · LLM
+
+
+Geospatial Processing
+
+GeoPandas · Rasterio · Google Earth Engine
+
+
+
+
+Data & Storage Layer
+
+CSV · MongoDB (if needed) · Qdrant · Model artifacts
+
+
+This is the intended architecture. Some components are already implemented; others will be integrated in upcoming days.
+2. Technologies already used – Day 1 and Day 2
+These are the technologies that have actually been used in your completed data pipeline.
+Technology	Purpose in DHARA AI	Status
+Python	Main programming language for data science and ML	Used
+Google Earth Engine	Accessing and processing satellite-derived climate data	Used
+CHIRPS v3	Historical precipitation dataset	Used
+Pandas	Data cleaning, transformation, grouping and time-series operations	Used
+NumPy	Numerical operations and anomaly calculations	Used
+Scikit-learn	ML training, preprocessing and evaluation	Used
+Matplotlib	Data visualisations and evaluation plots	Used
+Seaborn	Exploratory data analysis visualisations	Used
+SciPy	Scientific computing dependency in the environment	Installed
+Joblib	Saving and loading the trained model	Used
+Jupyter Notebook	Interactive climate analysis and experimentation	Used
+
+Dataset and data acquisition
+
+
+
+
+
+
+
+
+
+
+CHIRPS v3 – Climate Hazards Group InfraRed Precipitation with Station Data
+
+Satellite-derived precipitation dataset used to obtain historical rainfall estimates.
+
+2010–2025 · 500 sampled locations · 96,000 monthly observations
+
+CHIRPS dataset documentation
+
+
+Why CHIRPS? It provides a long historical rainfall record at relatively high spatial resolution, making it useful for rainfall trend analysis, seasonal comparisons, and drought screening.
+Machine learning models already implemented
+There are three prediction approaches in the completed rainfall prediction pipeline.
+Model	Type	Purpose
+Persistence baseline	Naive forecasting	Uses the previous month's rainfall
+Seasonal-naive baseline	Seasonal forecasting	Uses rainfall from the corresponding month in the previous year
+Random Forest Regressor	Supervised ensemble ML	Predicts next-month rainfall using historical and seasonal features
+
+Random Forest configuration
+- Library: Scikit-learn
+- Algorithm: RandomForestRegressor
+- Number of trees: 200
+- Maximum depth: 18
+- Minimum samples per leaf: 2
+- Random state: 42
+- Preprocessing: Median imputation using SimpleImputer
+Input features:
+- Rainfall lags: 1, 2, 3, 6, 11 and 12 months.
+- Rolling averages: 3, 6 and 12 months.
+- Seasonal features: sine and cosine of calendar month.
+- Geographic features: latitude and longitude.
+Prediction target: Next calendar month's rainfall in millimetres.
+Held-out 2025 test performance
+
+Random Forest compared with the two baselines
+Lower MAE and RMSE indicate better prediction accuracy. R² is shown separately below.
+
+
+
+MAE
+
+RMSE
+
+
+0 mm30 mm60 mm90 mm120 mmPersistenceSeasonal naiveRandom Forest
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Random Forest R²
+
+0.7184
+
+
+Drought screening model
+This component is statistical, not a trained machine learning model.
+Method	Function
+Rolling 3-month sum	Measures accumulated rainfall over three months
+Calendar-month grouping	Compares each location against its own historical pattern for the same ending month
+Standardisation (z-score)	Measures how far rainfall is from the historical mean in standard-deviation units
+Threshold classification	Assigns drought-screening categories
+
+The formula used is:
+\[
+Z = \frac{R-\mu}{\sigma}
+\]
+
+Where:
+- \(R\) = current rolling 3-month rainfall
+- \(\mu\) = historical mean for that location and calendar month
+- \(\sigma\) = corresponding historical standard deviation
+The categories currently implemented are:
+- Near Normal / Wetter
+- Moderately Dry
+- Severely Dry
+- Extremely Dry
+- Insufficient Data
+Important: This is a standardised rainfall anomaly indicator. We have not fitted a Gamma distribution or performed the probability transformation required for a formal SPI calculation.
+
+3. Technologies planned for Day 3 – RAG Climate Intelligence
+This is where DHARA AI gains its document-based question-answering capability.
+
+
+
+
+
+
+
+
+psitrontech.com
+
+
+Technology	Planned role
+LangChain	Document loading, chunking and retrieval pipeline
+Sentence Transformers or another embedding model	Convert climate document chunks into numerical vectors
+Qdrant	Store and search document embeddings
+LLM API or locally hosted LLM	Generate answers using retrieved climate information
+Python	Connect retrieval, context and generation
+FastAPI (integration later)	Expose the assistant through backend APIs
+
+Planned RAG workflow
+1. Collect trusted climate reports, research papers and official documentation.
+2. Extract text from PDF and other documents.
+3. Split documents into smaller chunks.
+4. Generate embeddings for each chunk.
+5. Store embeddings and metadata in Qdrant.
+6. Retrieve relevant chunks when a user asks a question.
+7. Send the question and retrieved context to an LLM.
+8. Return an answer with source references.
+Models to consider:
+- Embeddings: sentence-transformers/all-MiniLM-L6-v2 as a lightweight starting option.
+- Generation: an API-based model or a locally hosted open model, selected based on access, cost and quality.
+These are candidates, not models already integrated. We'll select and test them during Day 3.
+4. Technologies planned for Day 4 – Full-stack development
+This is where we turn the data science pipeline into an interactive application.
+
+
+
+
+
+
+
+
+dribbble.com
+
+
+Frontend
+Technology	Function
+React.js	Build the interactive user interface
+Tailwind CSS	Styling and responsive layouts
+JavaScript	Frontend application logic
+Leaflet / React-Leaflet	Interactive geographical maps
+Recharts	Rainfall charts, comparisons and analytics
+Axios or Fetch API	Communicate with the backend
+Lucide React	Interface icons
+
+Backend
+Technology	Function
+Python	Backend programming
+FastAPI	Main backend framework
+Pydantic	Request and response validation
+Uvicorn	Run the FastAPI application
+REST APIs	Connect frontend with analytics and ML
+Joblib	Load the trained Random Forest model
+
+Planned dashboard modules
+1. Climate Overview: Global sampled-location rainfall summary.
+2. Rainfall Analytics: Historical rainfall trends, monthly comparisons and predictions.
+3. Drought Monitoring: Anomaly classifications and geographical distribution.
+4. Interactive Map: Location-wise rainfall and drought information.
+5. AI Climate Assistant: RAG-powered question answering.
+6. Location Details: Historical rainfall, model predictions and drought-screening results.
+5. Technologies planned for Day 5 – Integration and deployment
+Technology	Function	Status
+Git and GitHub	Version control and source code hosting	Already used
+Docker	Containerise frontend and backend services	Planned
+Docker Compose	Run multiple application services together	Planned
+Render or another suitable hosting provider	Deploy the application	Planned
+Environment variables	Store API keys and configuration securely	Planned
+Testing tools	Validate APIs and application functionality	Planned
+
+6. Future ML models and improvements
+Once the MVP works, we can extend the scientific capabilities without unnecessarily complicating the initial implementation.
+Future model / method	Application	Priority
+XGBoost	Improve rainfall prediction and compare against Random Forest	High
+LightGBM	Faster gradient-boosting experiments	Medium
+Formal SPI calculation	More statistically rigorous drought monitoring	High
+LSTM	Experiment with sequential rainfall forecasting	Medium
+GRU	Alternative deep-learning time-series model	Medium
+ConvLSTM	Spatiotemporal rainfall pattern modelling	Advanced
+Isolation Forest	Explore unusual rainfall patterns and anomalies	Medium
+SHAP	Explain individual ML predictions	High
+GeoPandas	Advanced geospatial analysis	High
+Rasterio	Process satellite raster datasets	Medium
+
+A few important distinctions:
+- XGBoost and LightGBM: Worth testing as alternatives to Random Forest, not automatically better.
+- LSTM and GRU: Useful future experiments if we have enough sequential data and can justify the additional complexity.
+- SPI: A formal drought index calculated using a suitable probability distribution and transformation, rather than simply a rainfall z-score.
+- SHAP: Explains which features influence individual predictions.
+- ConvLSTM: A more advanced option if we later move from sampled points to spatial rainfall grids.
+Future environmental intelligence
+DHARA AI can eventually expand beyond rainfall and drought:
+
+
+
+
+
+
+
+
+
+
+Flood susceptibility
+
+Rainfall, terrain, drainage and hydrological indicators.
+
+
+
+
+
+
+
+
+
+
+
+Vegetation and drought stress
+
+NDVI, vegetation health and rainfall anomalies.
+
+
+
+
+
+
+
+
+
+
+
+Heat monitoring
+
+Land surface temperature and heat-related indicators.
+
+
+
+
+
+
+
+
+
+
+
+Wildfire risk
+
+Vegetation, temperature and fire-weather indicators.
+
+
+These are future extensions, not current implemented features.
+
+7. Complete technology stack – quick reference
+This is the consolidated list you can use when preparing your project presentation.
+Layer	Technology / Model	Purpose
+Programming	Python	Data science, ML, backend
+Programming	JavaScript	Frontend
+Data acquisition	Google Earth Engine	Satellite data access
+Climate dataset	CHIRPS v3	Historical precipitation
+Data processing	Pandas, NumPy	Cleaning and feature engineering
+Visualisation	Matplotlib, Seaborn	Data analysis and plots
+ML framework	Scikit-learn	Model development
+ML model	Random Forest Regressor	Rainfall prediction
+Baselines	Persistence, Seasonal Naive	Model comparison
+Drought analysis	Rolling sums, standardised anomalies	Drought screening
+RAG framework	LangChain	Retrieval pipeline
+Embeddings	Sentence Transformers (candidate)	Document vectorisation
+Vector database	Qdrant	Semantic retrieval
+Generative AI	LLM (to be selected)	Climate question answering
+Frontend	React.js	Web application
+Styling	Tailwind CSS	UI design
+Maps	Leaflet	Geospatial visualisation
+Charts	Recharts	Dashboard analytics
+Backend	FastAPI	API development
+Validation	Pydantic	API schemas
+Storage	CSV, JSON, Joblib	Current data and model artifacts
+Future database	Qdrant; MongoDB only if application data requires it	Vector and application storage
+Deployment	Docker, Docker Compose	Containerisation
+Hosting	Render or alternative	Application deployment
+Version control	Git, GitHub	Source code management
+
+8. What is completed versus what is upcoming?
+DHARA AI development roadmap
+1. Day 1 – Data acquisition and EDA
+   Complete
+   
+   CHIRPS, Earth Engine, Pandas, NumPy, Jupyter.
+2. Day 2 – ML and drought analytics
+   Complete
+   
+   Random Forest, baselines, model evaluation, drought screening.
+3. Day 3 – RAG climate assistant
+   Next
+   
+   LangChain, embeddings, Qdrant, LLM.
+4. Day 4 – Full-stack dashboard
+   Upcoming
+   
+   React, Tailwind, Leaflet, Recharts, FastAPI.
+5. Day 5 – Integration and deployment
+   Upcoming
+   
+   Docker, testing, GitHub and deployment.
+
+9. My recommendations for the project
+I would keep the initial stack focused rather than adding every possible technology.
+
+For the first working DHARA AI release, prioritise:
+- Python + Pandas + NumPy for data.
+- Scikit-learn + Random Forest for rainfall prediction.
+- Standardised rainfall anomalies for drought screening.
+- FastAPI for backend integration.
+- React + Tailwind CSS for the dashboard.
+- Leaflet + Recharts for maps and charts.
+- LangChain + Qdrant + one suitable LLM for RAG.
+- Docker for deployment.
+After the complete application works, we can experiment with XGBoost, SHAP, formal SPI and deep-learning models.
+
+One architectural recommendation: Keep the ML pipeline, drought calculations and RAG pipeline as separate Python modules. FastAPI should connect them rather than containing all the data science logic itself. That will make DHARA AI easier to test, maintain and extend.
+
+This overview can serve as your technology-stack reference throughout the remaining development and as a foundation for your final project documentation.
